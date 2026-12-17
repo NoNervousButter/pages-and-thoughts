@@ -1,5 +1,7 @@
 # 页间 · Pages & Thoughts
 
+[打开在线编辑器](https://nonervousbutter.github.io/pages-and-thoughts/)
+
 用一行日记和一段书摘生成 1080 × 1350 PNG。可选远山或扉页主题，支持中英文、单图和双图轮播。输入内容只在浏览器内处理。下载的 HTML 副本包含已填的草稿，请勿提交到版本库。
 
 ## 本地开发
@@ -20,4 +22,4 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 在手机和桌面宽度下切换两种语言和主题，测试左右滑动、页数与百分比、长文本提示。导出两张 PNG 核对尺寸，保存 HTML 副本并重新打开检查内容。
 
-部署时以 dist 作为静态站点根目录。
+GitHub Pages 从 gh-pages 分支根目录发布。更新 main 分支后，将 dist/index.html 同步到 gh-pages 分支的 index.html，再检查线上导出功能。
