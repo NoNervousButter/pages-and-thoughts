@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>页间 · 每日书摘与双图轮播</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eaeae5;color:#1a3442;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(340px,400px);max-width:1180px;margin:auto;gap:36px;padding:32px;min-height:100vh;align-items:center}
+aside{position:sticky;top:16px;align-self:start;display:grid;justify-items:center;padding:8px 0}
+canvas{display:block;width:min(100%,72vh);box-shadow:0 16px 40px #2222;height:auto}
+small,p{color:#52626a;font-size:13px;margin:12px 0 0}
+section{background:#fffdfa;padding:24px 26px;border-radius:14px;box-shadow:0 3px 10px #1231}
+h1{font:600 25px "Noto Serif SC",serif;margin:0 0 15px}h1 i{font:italic 19px Georgia;color:#b64e33;margin-left:10px}
+label{display:block;font-size:14px;font-weight:550;margin-top:12px}
+input,textarea,select,button{line-height:1.5;font-family:inherit;font-size:15px;display:block;width:100%;padding:9px 10px;background:white;color:inherit;border:1px solid #ccd1ce;border-radius:6px;margin-top:5px;min-width:0}
+textarea{resize:vertical;line-height:1.6}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px}
+button{cursor:pointer;background:#193a50;color:white;font-weight:600;border:none;padding:13px;margin-top:15px}button:disabled{opacity:.45;cursor:default}
+#msg{color:#9e3a24;font-size:14px}
+details{border-top:1px solid #ddd;margin-top:16px;padding-top:10px;font-size:13px}summary{cursor:pointer}a{color:#1e536a}li{margin:6px 0}ul{padding-left:18px}
+@media(max-width:790px){main{display:block;padding:12px}aside{position:static}canvas{width:min(100%,52vh)}section{max-width:540px;margin:10px auto;padding:18px}}
+[hidden]{display:none!important}#frame{width:min(100%,65vh);touch-action:pan-y;cursor:ew-resize}canvas{width:100%}
+#nav{gap:4px;width:min(100%,65vh)}#nav button,#save{background:transparent;border:1px solid #24465b33;color:#254155;padding:8px}#nav button[aria-pressed=true]{background:#193a50;color:white}
+#intro{border-left:2px solid #bf5c37;padding-left:12px}input[type=color]{height:43px;padding:4px}
+@media(max-width:790px){#frame,#nav{width:min(100%,49vh)}}
+</style>
+<main>
+<aside>
+<div id="frame" tabindex="0" aria-label="左右滑动或按方向键切换图片">
+<canvas id="cover" width="1080" height="1350" aria-label="封面预览"></canvas>
+<canvas id="card" hidden width="1080" height="1350" aria-label="书摘预览"></canvas>
+</div>
+<div id="nav" class="row"><button id="one">01　封面</button><button id="two">02　书摘</button></div>
+<small id="tip">左右滑动预览　·　每张 1080 × 1350 px</small>
+</aside>
+<section>
+<h1>页间 <i>Pages &amp; Thoughts</i></h1>
+<div class="row"><label>版式<select id="theme"><option value="hill">远山 · 木刻蓝</option><option value="paper">扉页 · 朱砂红</option></select></label><label>语言与示例<select id="lang"><option value="zh">中文 · 故乡</option><option value="en">英文 · Walden</option></select></label></div>
+<div class="row"><label>发布形式<select id="mode"><option value="pair">双图轮播</option><option value="single">单张书摘</option></select></label><label>日期<input id="date" type="date" value="2026-12-12"></label></div>
+<div id="intro">
+<label>01　封面提问或故事开头<textarea rows="3" maxlength="180" id="hook"></textarea></label>
+<label>引导语　<small>箭头自动添加</small><input id="cue" maxlength="70"></label>
+</div>
+<label>一行日记　<small>放在书摘上方</small><input id="note" maxlength="90"></label>
+<label>书摘　<small>按回车可指定断行</small><textarea rows="4" id="quote" maxlength="400"></textarea></label>
+<label>作者与出处<input id="credit" maxlength="100"></label>
+<div class="row"><label>进度方式<select id="method"><option value="pages">按页数计算</option><option value="manual">手填百分比</option><option value="off">隐藏进度</option></select></label>
+<label id="pWrap">已读页数<input id="page" type="number" min="0"></label><label id="tWrap">全书页数<input id="total" type="number" min="1"></label><label hidden id="mWrap">百分比 %<input type="number" min="0" max="100" step="0.1" id="manual" value="40"></label></div>
+<details><summary>自定义日期、页脚与进度条</summary>
+<div class="row"><label>日期文字<input id="stamp" placeholder="自动" maxlength="25"></label><label>星期文字<input id="weekday" placeholder="自动" maxlength="18"></label></div>
+<label>进度左侧文字　<small>留空时根据页数自动生成</small><input id="caption" maxlength="55" placeholder="例如　今日阅读 25 分钟"></label>
+<div class="row"><label>进度条颜色<input id="color" type="color" value="#faad78"></label><label>底线颜色<input id="track" type="color" value="#627584"></label><label>粗细 (px)<input id="weight" type="number" min="1" max="30" value="6"></label></div>
+</details>
+<p id="msg" role="alert"></p>
+<div class="row"><button id="first">下载 01 封面</button><button id="export">下载 02 书摘</button></div>
+<button id="save">保存可编辑副本（HTML）</button>
+<p>日期、日记与页数均为示例。切换版式会切换默认配色，切换语言会分别保留填写的文案。关闭前请保存副本，下次打开副本即可继续编辑。文件仅在本机处理。</p>
+<details><summary>原文核对与模板参考</summary>
+<ul><li><a href="https://zh.wikisource.org/wiki/故鄉">鲁迅《故乡》末段</a> · 节选转简体</li>
+<li><a href="https://www.gutenberg.org/cache/epub/205/pg205-images.html">H. D. Thoreau, Walden · Solitude</a></li>
+<li><a href="https://usabookstudios.com/tools/book-quote-image-maker/">Book Quote Image Maker</a> · 免费书摘卡</li>
+<li><a href="https://gldesign.gumroad.com/l/klzkjz">GL Design</a> · Canva 书摘套装</li>
+<li><a href="https://cherryfeed.com/templates/bookstagram-templates">Cherry Feed</a> · Canva 阅读记录</li></ul>
+<strong>Instagram 参考</strong>
+<ul><li><a href="https://www.instagram.com/p/BbgImVEgXlk/">Rupi Kaur 的六行短诗</a> · <a href="https://au.rollingstone.com/culture/culture-news/meet-rupi-kaur-queen-of-the-instapoets-2221/">《滚石》2017 年报道</a>记录超过 24 万赞。可参考诗句的断行。</li>
+<li><a href="https://www.instagram.com/p/DYkmQArmemN/">James Clear 的通讯摘句</a> · <a href="https://viralspot.ai/profile_audit/jamesclear">ViralSpot 2026 年 11 月统计</a>约 1.92 万赞。可参考一图只讲一个想法的做法。</li></ul>
+以上均为公开资料记录的历史数据，无法据此推断某一版式的效果。两款本地模板独立制作。</details>
+</section>
+</main>
+<script type="application/json" id="saved">null</script>
+<script>
+const $=s=>document.getElementById(s),cv=$('card'),front=$('cover'),ctx=c=>c.getContext('2d',{willReadFrequently:true});let g=ctx(cv);
+const fields=['note','quote','credit','page','total','hook','cue','caption','stamp','weekday','manual','method'];
+const drafts={zh:['散步回来，鞋底还沾着河边的泥。','其实地上本没有路；\n走的人多了，\n也便成了路。','鲁迅  《呐喊·故乡》',96,240,'如果没有路，\n第一步往哪儿走？','我在《故乡》里划下了这句话','','','',40,'pages'],
+en:['I left my phone at home for the walk to the lake.','I never found the\ncompanion that was\nso companionable\nas solitude.','Henry David Thoreau, Walden',112,320,'I was alone.\nSo who was keeping\nme company?','The line I underlined in Walden','','','',35,'pages']};
+let lang='zh',warn='',seed=227,side=0;
+const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+const serif='Georgia, "Noto Serif SC","Songti SC",SimSun,serif',sans='Arial,"Microsoft YaHei","PingFang SC",sans-serif';
+function fill(color,x,y,w,h){g.fillStyle=color;g.fillRect(x,y,w,h)}
+function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+function path(d,c,w=0){let p=new Path2D(d);if(w){g.lineWidth=w;g.strokeStyle=c;g.stroke(p)}else{g.fillStyle=c;g.fill(p)}}
+function line(t,x,y,font,c,align='left',width=900,space=0){
+ g.font=font;g.letterSpacing=space+'px';g.textAlign=align;g.fillStyle=c;
+ let z=g.measureText(t).width;if(z>width*1.22)warn='小字过长，请缩短日记或出处。';
+ g.fillText(t,x,y,width);g.letterSpacing='0px'
+}
+function star(x,y,r,c){g.save();g.translate(x,y);for(let i=0;i<8;i++){g.rotate(Math.PI/4);fill(c,-1.8,-r,3.6,r*.7)}dot(0,0,r*.15,c);g.restore()}
+const ink='#172f47',red='#ba4127',cream='#f9f3e4';
+function landscape(night=false){
+ seed=271;
+ if(!night)dot(831,816,82,'#d95832');
+ // Distant ridges
+ function ridge(y,h,c,s,trees=0){
+  const heights=[];
+  g.fillStyle=c;g.beginPath();g.moveTo(0,1350);
+  let noise=0;
+  for(let x=0;x<=1080;x++){
+   noise=.93*noise+(rand()-.5)*2;
+   let yy=y+h(x)+s*(4*Math.sin(x/24)+2.3*Math.cos(x/12)+noise);
+   heights.push(yy);g.lineTo(x,yy);
+  }
+  g.lineTo(1080,1350);g.closePath();g.fill();
+  if(trees)for(let i=0;i<700;i++){
+   let x=Math.floor(1080*rand()),a=trees*(.35+.65*Math.sin(x/69)**2)*rand();
+   g.beginPath();g.moveTo(x-2,heights[x]+3);g.lineTo(x,heights[x]-a);g.lineTo(x+3,heights[x]+3);g.fill()
+  }
+ }
+
+ ridge(865,x=>19*Math.sin(x/85)+9*Math.sin(x/52)-30*Math.cos(x/158),'#adc1c0',1.2);
+ ridge(891,x=>-55*Math.cos((x-180)/178)+12*Math.sin(x/52),'#7498a5',.99,8);
+ ridge(945,x=>-86*Math.cos((x-1020)/244),'#406d87',.65,21);
+ ridge(983,x=>-64*Math.cos((x-20)/270),'#274e69',.4,14);
+ ridge(1040,x=>-74*Math.cos((x-980)/290),ink,.28,7);
+ // The paper shows through along the winding track.
+ path('M657 959 C602 973 440 978 496 995 C537 1008 708 1002 698 1026 C682 1063 361 1057 0 1154 L0 1101 C214 1053 631 1054 656 1028 C672 1010 535 1017 480 1000 C406 975 597 974 657 959',cream);
+ // Engraved grasses along the contour
+ for(let i=0;i<4200;i++){
+  let x=1080*rand(),y=1016+137*rand();
+  if(y<1048&&x>378&&x<745 || y>=1048&&x>552-11*(y-1048)&&x<770-6.3*(y-1048))continue;
+  g.strokeStyle=rand()<.55?'#8dbdc048':'#0d24395c';g.lineWidth=.6+rand()*1.3;
+  g.beginPath();g.moveTo(x,y);g.lineTo(x+rand()*18,y-1-rand()*3);g.stroke()
+ }
+ function pine(x,y,h){
+   let w=.13*h;fill(ink,x-h*.011,y-h,.022*h,h+4);
+   for(let j=0;j<75;j++){
+    let t=rand()*.87,a=y-h+t*h,side=rand()>.5?1:-1,b=side*(.32+rand()*.85)*w*(t+.08);
+    g.fillStyle=ink;g.beginPath();g.moveTo(x,a-h*.049);g.lineTo(x+b,a+Math.abs(b)*.43);g.lineTo(x+b*.59,a+Math.abs(b)*.33);g.lineTo(x+.8*b,a+Math.abs(b)*.61);g.lineTo(x,a+.03*h);g.fill()
+   }
+ }
+ for(let k=0;k<36;k++){let x=805+rand()*295;pine(x,1001,43+rand()*76)}
+ pine(918,1000,197);pine(958,991,145);pine(1012,995,211);pine(885,994,127);
+ pine(96,1037,129);pine(55,1039,192);pine(132,1044,84);
+ if(!night)for(let [x,y,r] of [[655,770,1.2],[617,793,.85],[704,772,.65]]){
+  g.save();g.translate(x,y);g.rotate(-.2);g.scale(r,r);path('M-18 -8 Q-3 -6 0 0 Q6 -8 18 -5 Q5 -4 0 5 Q-5 -3 -18 -8',ink);g.restore();
+ }
+ fill(ink,0,1154,1080,196)
+}
+function wrap(q,w){
+ let a=[];
+ for(let s of q.trim().split(/\n/)){
+  let cur='';
+  for(let t of s.match(/[\w’'-]+|[^\w]/gu)||[]){
+   if(g.measureText(cur+t).width>w&&cur&&!/^[，。；！？、,.!?;：”》」】）]/.test(t)){
+    a.push(cur.trim());cur=t.trimStart()
+   }else cur+=t;
+  }if(cur.trim())a.push(cur.trim());
+ }
+ return a;
+}
+function excerpt(q,hill,zh,credit){
+ const chinese=/[\u3400-\u9fff]/.test(q),center=hill?'left':'center',x=hill?90:540;
+ const face=chinese?serif:'"Baskerville Old Face",Garamond,Georgia,serif';
+ let size=chinese?(hill?86:82):(hill?86:91),height=hill?370:494,rows,step,font;
+ do{
+  font=(chinese?'500 ':'400 ')+size+'px '+face;g.font=font;step=size*(chinese?1.42:1.16);
+  rows=wrap(q,896);
+  if(rows.length*step<=height&&rows.every(s=>g.measureText(s).width<=900))break;
+  size-=1;
+ }while(size>=42)
+ if(size<42){warn='书摘较长，请减少行数或缩短摘录。';return}
+ let mid=hill?480:646,base=mid-(rows.length-1)*step/2+size*.34;
+ for(let s of rows){line(s,x,base,font,hill?ink:'#392723',center);base+=step}
+ let y=base-step+88;
+ if(hill)fill(red,94,y-12,54,3);
+ line(credit,hill?169:540,y,(zh?'34px '+serif:'italic 38px Georgia,serif'),hill?ink:'#92402e',center,hill?798:895)
+}
+const cache={};
+function background(hill){
+ if(!cache[hill]){
+  fill(hill?cream:'#fbf4e9',0,0,1080,1350);
+  if(hill){
+   landscape();
+   path('M898 0 H986 V170 L942 142 L898 170Z',red);star(942,83,25,cream)
+  }else{
+   fill('#ae8265',88,238,904,1.6);
+   line('“',539,414,'181px Georgia',red,'center')
+   star(540,1034,27,red);
+   fill('#ae8265',88,1120,904,1.6)
+  }
+  let data=g.getImageData(0,0,1080,1350),b=data.data;seed=8;
+  for(let i=0;i<b.length;i+=4){
+   const d=(rand()+rand()-1)*(b[i]<210?36:13);
+   b[i]+=d;b[i+1]+=d;b[i+2]+=d;
+  }cache[hill]=data;
+ }
+ g.putImageData(cache[hill],0,0)
+}
+function drawCard(){
+ warn='';
+ const hill=$('theme').value==='hill',zh=lang==='zh',fg=hill?ink:'#392723';
+ const [note,q,credit,page,total]=fields.map(id=>$(id).value.trim());
+ let date=new Date(($('date').value||'2026-12-12')+'T12:00:00');
+ let d=String(date.getDate()).padStart(2,'0'),m=String(date.getMonth()+1).padStart(2,'0'),y=date.getFullYear();
+ const day=$('weekday').value.trim()||(zh?('星期'+'日一二三四五六'[date.getDay()]):date.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase());
+ const stamp=$('stamp').value.trim()||(zh?[y,m,d].join('  /  '):d+'  '+date.toLocaleDateString('en-US',{month:'short'}).toUpperCase()+'  '+y);
+ background(hill);
+ if(hill){
+  line(stamp,91,121,'49px Georgia',fg,'left',410,2);
+  let x=91+Math.min(410,g.measureText(stamp).width+stamp.length*2)+34;
+  dot(x,106,4,red);
+  line(day,x+28,117,'bold 27px '+sans,red,'left',290,3);
+  line(note,93,197,zh?'34px '+serif:'italic 35px Georgia',fg,'left',864);
+  fill('#8a9698',93,249,894,1.5)
+ }else{
+  line(stamp+'     ·     '+day,540,121,'34px '+serif,red,'center',900,3);
+  line(note,540,189,zh?'34px '+serif:'italic 35px Georgia',fg,'center')
+ }
+ excerpt(q,hill,zh,credit);
+ const method=$('method').value;
+ if(!q||!credit||!$('date').value)warn='请填写日期、摘录和出处。';
+ if(method==='off')return {stamp,day};
+ let p=Number(page),n=Number(total);
+ if(method==="pages"&&(!page||!total||!Number.isSafeInteger(p)||!Number.isSafeInteger(n)||p<0||n<=0||p>n))warn='请检查页数，已读页数需在 0 到全书页数之间。';
+ let f=Math.max(0,Math.min(1,p/n||0)), pct=(p<n?Math.min(99,Math.round(f*100)):100)+'%';
+ let label=zh?'已读    '+p+'  /  '+n+'  页':'PAGE   '+p+'  /  '+n;
+ if(method==='manual'){
+   const v=$('manual').value;
+   if(v===''||+v<0||+v>100||!$('manual').validity.valid)warn='百分比请填 0 至 100，最多一位小数。';
+   f=Math.min(1,Math.max(0,+v/100));pct=Number(v)+'%';label=zh?'阅读进度':'READING PROGRESS'
+ }
+ const thick=+$('weight').value;
+ if(!Number.isInteger(thick)||thick<1||thick>30)warn='请把进度条粗细设为 1 到 30 之间的整数。';
+ let c=hill?cream:fg;
+ line($('caption').value.trim()||label,92,1237,'32px '+sans,c,'left',660,1.5);
+ line(pct,987,1237,'43px Georgia',hill?cream:red,'right',200);
+ fill($('track').value,93,1276-thick/2,894,thick);fill($('color').value,93,1276-thick/2,894*f,thick);
+ return {stamp,day}
+}
+
+function coverBG(hill){
+ const key=hill?'blue':'wine';
+ if(!cache[key]){
+  seed=41;
+  let bg=g.createLinearGradient(0,0,0,950);
+  bg.addColorStop(0,hill?'#0e2139':'#702320');bg.addColorStop(1,hill?'#305774':'#983725');
+  fill(bg,0,0,1080,1350);
+  if(hill){
+   for(let i=0;i<225;i++)dot(rand()*1080,rand()*825,rand()*1.9,'#fff8e38f');
+   for(let [x,y,r] of [[98,665,10],[827,603,9],[757,699,13],[946,216,12],[243,731,6]])star(x,y,r,'#fedb9b');
+   dot(900,709,74,'#ffdf9f');
+   g.save();g.translate(1080,0);g.scale(-1,1);landscape(true);g.restore();
+   path('M898 0 H986 V170 L942 142 L898 170Z',red);star(942,83,25,cream)
+  }else{
+   fill('#edbb91',90,190,900,1.6);fill('#edbb91',90,1120,900,1.6);
+   g.save();g.translate(540,356);
+   for(let i=0;i<64;i++){
+    g.rotate(Math.PI/32);fill('#f1c595',-.85,70,1.7,i%4===0?50:i%2===0?34:22)
+   }
+   path('M0 47 Q-31 18 -88 23 L-88 -32 Q-34 -38 0 -9 Q34 -38 88 -32 L88 23 Q31 18 0 47Z',cream,4);
+   path('M0 -9 V45 M-99 -24 V33 Q-51 28 -11 51 M99 -24 V33 Q51 28 11 51',cream,3);
+   star(0,-41,15,'#ffcf92');g.restore();
+   star(540,1025,25,'#ffce9d')
+  }
+  const data=g.getImageData(0,0,1080,1350),b=data.data;
+  for(let i=0;i<b.length;i+=4){
+   const n=(rand()+rand()-1)*31;b[i]+=n;b[i+1]+=n;b[i+2]+=n;
+  }cache[key]=data
+ }
+ g.putImageData(cache[key],0,0)
+}
+function coverPage({stamp,day}){
+ const hill=$('theme').value==='hill',zh=lang==='zh',q=$('hook').value.trim(),cue=$('cue').value.trim();
+ coverBG(hill);
+ line(stamp+'     ·     '+day,hill?91:540,122,'34px '+serif,'#ffdda8',hill?'left':'center',hill?760:900,2.8);
+ const cjk=/[\u3400-\u9fff]/.test(q);
+ let size=cjk?118:115,rows,step,font;
+ for(;size>=51;size--){
+  font=(cjk?'500 ':'normal ')+size+'px '+(cjk?serif:'"Baskerville Old Face",Garamond,Georgia,serif');g.font=font;
+  step=size*(cjk?1.4:1.13);rows=wrap(q,900);
+  if(rows.length*step<=(hill?420:446)&&rows.every(s=>g.measureText(s).width<=906))break;
+ }
+ if(!q||size<51)warn='请填写封面文案，建议控制在 2 到 4 行。';
+ else{
+  let y=(hill?405:729)-(rows.length-1)*step/2+size*.33;
+  for(let row of rows){line(row,hill?90:540,y,font,cream,hill?'left':'center',906);y+=step}
+ }
+ line(cue,92,1245,zh?'38px '+serif:'italic 41px Georgia',cream,'left',750);
+ path('M882 1232H983 M953 1206L984 1232L953 1258','#ffdb9e',4)
+}
+function show(i){
+ const pair=$('mode').value==='pair';side=pair?i:1;
+ front.hidden=side!==0;cv.hidden=side!==1;
+ $('one').setAttribute('aria-pressed',side===0);$('two').setAttribute('aria-pressed',side===1);
+ for(let id of ['intro','first','nav'])$(id).hidden=!pair;
+ $('tip').textContent=pair?'左右滑动预览　·　每张 1080 × 1350 px':'4 ∶ 5　·　1080 × 1350 px';
+ $('export').textContent=pair?'下载 02 书摘':'下载书摘 PNG'
+}
+function draw(){
+ const method=$('method').value;
+ $('pWrap').hidden=$('tWrap').hidden=method!=='pages';$('mWrap').hidden=method!=='manual';
+ g=ctx(cv);const meta=drawCard();
+ if($('mode').value==='pair'){g=ctx(front);coverPage(meta)}
+ show(side);
+ $('msg').textContent=warn;$('export').disabled=$('first').disabled=!!warn;
+}
+function restore(){fields.forEach((s,i)=>$(s).value=drafts[lang][i]);draw()}
+function remember(){drafts[lang]=fields.map(s=>$(s).value)}
+$('lang').oninput=()=>{remember();lang=$('lang').value;restore()};
+$('theme').oninput=()=>{
+ const hill=$('theme').value==='hill';$('color').value=hill?'#faad78':'#ba4127';$('track').value=hill?'#627584':'#dccabd'
+};
+$('mode').oninput=()=>show(0);
+const panel=document.querySelector('section');
+panel.addEventListener('input',draw);
+panel.addEventListener('focusin',e=>{
+ if(['cue','hook'].includes(e.target.id))show(0);
+ if(['quote','credit','note','page','total','method','caption','manual','weight','color','track'].includes(e.target.id))show(1)
+});
+$('one').onclick=()=>show(0);$('two').onclick=()=>show(1);
+const frame=$('frame');let start=null;
+frame.onpointerdown=e=>{start=e.clientX;frame.setPointerCapture(e.pointerId)};
+frame.onpointerup=e=>{if(start!==null&&Math.abs(e.clientX-start)>32)show(e.clientX<start?1:0);start=null};
+frame.onpointercancel=()=>start=null;
+frame.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(e.key==='ArrowRight'?1:0)}};
+function download(url,suffix){
+ const a=document.createElement('a');a.download='Pages-'+$('date').value+'-'+lang+'-'+$('theme').value+'-'+suffix;a.href=url;a.click()
+}
+$('first').onclick=()=>{draw();if(!warn)download(front.toDataURL(),'01.png')};
+$('export').onclick=()=>{draw();if(!warn)download(cv.toDataURL(),$('mode').value==='pair'?'02.png':'quote.png')};
+const extras=['date','theme','lang','mode','color','track','weight'];
+$('save').onclick=()=>{
+ remember();
+ const html=document.documentElement.cloneNode(true);
+ const data={drafts,settings:Object.fromEntries(extras.map(k=>[k,$(k).value]))};
+ html.querySelector('#saved').textContent=JSON.stringify(data).replace(/</g,'\\u003c');
+ let url=URL.createObjectURL(new Blob(['<!doctype html>\n',html.outerHTML],{type:'text/html;charset=utf-8'}));
+ download(url,'draft.html');setTimeout(()=>URL.revokeObjectURL(url),10000)
+};
+const saved=JSON.parse($('saved').textContent);
+if(saved){Object.assign(drafts,saved.drafts);extras.forEach(k=>$(k).value=saved.settings[k]);lang=$('lang').value}
+restore();document.fonts.ready.then(draw)
+</script></html>
+
